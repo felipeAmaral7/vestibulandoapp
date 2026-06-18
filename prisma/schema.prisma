@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Vestibular {
+  id              String            @id @default(cuid())
+  nome            String
+  sigla           String            @unique
+  createdAt       DateTime          @default(now())
+  disciplinas     Disciplina[]
+  questoes        Questao[]
+  calendarioEventos CalendarioEvento[]
+}
+
+model Disciplina {
+  id          String    @id @default(cuid())
+  nome        String
+  vestibularId String?
+  vestibular  Vestibular? @relation(fields: [vestibularId], references: [id])
+  createdAt   DateTime  @default(now())
+  assuntos    Assunto[]
+  questoes    Questao[]
+  resumos     Resumo[]
+}
+
+model Assunto {
+  id           String   @id @default(cuid())
+  nome         String
+  disciplinaId String
+  disciplina   Disciplina @relation(fields: [disciplinaId], references: [id])
+  questoes     Questao[]
+}
+
+model Questao {
+  id            String    @id @default(cuid())
+  enunciado     String
+  alternativas  Json
+  gabarito      String
+  resolucao     String
+  ano           Int
+  vestibularId  String
+  vestibular    Vestibular @relation(fields: [vestibularId], references: [id])
+  disciplinaId  String
+  disciplina    Disciplina @relation(fields: [disciplinaId], references: [id])
+  assuntoId     String?
+  assunto       Assunto?  @relation(fields: [assuntoId], references: [id])
+  regional      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  tentativas    Tentativa[]
+  simuladoQuestoes SimuladoQuestao[]
+}
+
+model Resumo {
+  id           String   @id @default(cuid())
+  titulo       String
+  conteudo     String
+  videoUrl     String?
+  disciplinaId String
+  disciplina   Disciplina @relation(fields: [disciplinaId], references: [id])
+  createdAt    DateTime  @default(now())
+}
+
+model Usuario {
+  id             String   @id @default(cuid())
+  nome           String?
+  email          String?  @unique
+  image          String?
+  createdAt      DateTime @default(now())
+  tentativas     Tentativa[]
+  simuladosRealizados SimuladoRealizado[]
+  posts          Post[]
+  cronogramas    Cronograma[]
+}
+
+model Tentativa {
+  id        String   @id @default(cuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  questaoId String
+  questao   Questao  @relation(fields: [questaoId], references: [id])
+  resposta  String
+  correta   Boolean
+  createdAt DateTime @default(now())
+}
+
+model Simulado {
+  id          String            @id @default(cuid())
+  titulo      String
+  personalizado Boolean          @default(false)
+  createdAt   DateTime          @default(now())
+  questoes    SimuladoQuestao[]
+  realizados  SimuladoRealizado[]
+}
+
+model SimuladoQuestao {
+  simuladoId String
+  simulado   Simulado @relation(fields: [simuladoId], references: [id])
+  questaoId  String
+  questao    Questao  @relation(fields: [questaoId], references: [id])
+  ordem      Int
+
+  @@id([simuladoId, questaoId])
+}
+
+model SimuladoRealizado {
+  id         String   @id @default(cuid())
+  usuarioId  String
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
+  simuladoId String
+  simulado   Simulado @relation(fields: [simuladoId], references: [id])
+  respostas  Json
+  nota       Float
+  tempoUsado Int
+  createdAt  DateTime @default(now())
+}
+
+model CalendarioEvento {
+  id           String   @id @default(cuid())
+  vestibularId String
+  vestibular   Vestibular @relation(fields: [vestibularId], references: [id])
+  tipo         String
+  data         DateTime
+  descricao    String
+}
+
+model Post {
+  id        String    @id @default(cuid())
+  titulo    String?
+  conteudo  String
+  anonimo   Boolean   @default(true)
+  usuarioId String?
+  usuario   Usuario?  @relation(fields: [usuarioId], references: [id])
+  respostas Resposta[]
+  createdAt DateTime  @default(now())
+}
+
+model Resposta {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  conteudo  String
+  anonimo   Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Cronograma {
+  id        String   @id @default(cuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+  dados     Json
+  createdAt DateTime @default(now())
+}
+
+model Noticia {
+  id        String   @id @default(cuid())
+  titulo    String
+  conteudo  String
+  fonte     String?
+  link      String?
+  imagemUrl String?
+  createdAt DateTime @default(now())
+}
